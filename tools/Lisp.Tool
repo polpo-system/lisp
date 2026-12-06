@@ -24,3 +24,10 @@ The built-in functions:
   read write writeLn                    reading and writing expressions
 Comments are written in braces: { like this }. Names are made of letters and digits only;
 an expression Lisp cannot read stops it with a trap (HALT 99), as in the original.
+
+The author's manual of 1991 (the syntax, each built-in function, more examples):
+  Edit.Open Lisp.Text
+It describes the version of the Ceres. Since then numbers have become of any size, gcd, fact
+and the comments in braces have come, numbers in hexadecimal and the dot in names have gone;
+here \ evaluates the line in Log.Lisp (a line feed did), and the trap numbers of the
+manual are those of the Ceres.
