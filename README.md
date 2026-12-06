@@ -21,12 +21,15 @@ For example:
     (sq 123456789)
     (fact 30)
 
-`tools/Lisp.Tool` lists the built-in functions and has more examples.
+`tools/Lisp.Tool` lists the built-in functions and has more examples; `Edit.Open Lisp.Text` opens
+the author's manual.
 
 ## What is here
 
     src/Integers.Mod      whole numbers of any size (OOC)
     src/Lisp.Mod          the interpreter
+    share/Lisp.Text       the manual of 1991, as plain text
+    ceres/Lisp.Text       the manual as it came, an Oberon V4 text
     tools/Lisp.Tool
     test/LispTest.Mod
 
@@ -38,10 +41,18 @@ product of two digits widened before it overflowed, and Lisp in the text viewers
 desktop instead of Oberon V4's Write editor. Lisp.EvalText evaluates the expressions of any text,
 which the test uses.
 
+The manual (Lisp.Text, 24.6.91) comes from a disk of a Ceres workstation and describes the Lisp of
+1991: numbers of a fixed size, no gcd, fact or comments, numbers in hexadecimal and names with dots,
+a line feed to evaluate a line of the log viewer, the trap numbers of the Ceres. On the disk one
+sector of the file, the second, holds a piece of another file (Viewers.Sym) in place of the fonts
+and paragraph formats of the text; the text itself is whole. The commits after the unchanged
+import make it plain text and break its paragraphs into lines, which the text viewers of polpo do
+not do themselves.
+
 ## Tests
 
-    LispTest.Run      12 checks: expressions evaluated and their values compared; it needs the
-                      desktop's display
+    LispTest.Run      32 checks: expressions evaluated and their values compared, among them
+                      the examples of the manual; it needs the desktop's display
 
 The license is GPL-3 (`LICENSE`). Lisp comes from ETH Oberon, whose license (`LICENSE.ETH`) asks to
 keep its copyright notice and conditions, which `LICENSE.ETH` does. Integers.Mod is under the GNU
