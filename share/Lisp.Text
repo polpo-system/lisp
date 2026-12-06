@@ -4,24 +4,34 @@ Oberon Lisp
 
 Overview
 
-Oberon Lisp is a simple Lisp interpreter, which currently supports no garbage collection during expression evaluation and only global and local scoping. Therefore no higher order functions can be defined directly. All errors immediatly raise traps, no error messages are printed out. However, its simplicity leads to a very small implementation (< 5K by now) and an impressive evaluation speed. The interpreter is powerful enough to point out the main principles of lisp evaluation, at least.
+Oberon Lisp is a simple Lisp interpreter, which currently supports no garbage collection during
+expression evaluation and only global and local scoping. Therefore no higher order functions can
+be defined directly. All errors immediatly raise traps, no error messages are printed out.
+However, its simplicity leads to a very small implementation (< 5K by now) and an impressive
+evaluation speed. The interpreter is powerful enough to point out the main principles of lisp
+evaluation, at least.
 
 Usage
 
-Oberon Lisp consists of one self-contained module (within the Oberon environment), Lisp.Obj. The module offers three commands, which are described shortly:
+Oberon Lisp consists of one self-contained module (within the Oberon environment), Lisp.Obj. The
+module offers three commands, which are described shortly:
 
 Lisp.Eval
-	Evaluates all expressions within the last text selection and prints the results in the Lisp.Log text.
+	Evaluates all expressions within the last text selection and prints the results in the
+	Lisp.Log text.
 
 Lisp.Open
-	Opens a text viewer displaying the Lisp.Log text. Within this viewer a LF character acts like CR but causes the current line to be evaluated.
+	Opens a text viewer displaying the Lisp.Log text. Within this viewer a LF character acts
+	like CR but causes the current line to be evaluated.
 
 Lisp.Reset
-	Sets the interpreter to its initial state, i.e. all symbol bindings are released and the Lisp.Log text is cleared.
+	Sets the interpreter to its initial state, i.e. all symbol bindings are released and the
+	Lisp.Log text is cleared.
 
 Syntax
 
-The very simple Oberon Lisp syntax is described in EBNF (non-terminals start with a capital letter):
+The very simple Oberon Lisp syntax is described in EBNF (non-terminals start with a capital
+letter):
 	Expression	=	"'" Expression |
 			"(" { Expression } [ "." Expression ] ")" |
 			"nil" |
@@ -42,11 +52,19 @@ Examples
 	(a . b)	dotted pair
 	(a . (b . (c . ()))) = (a b c)	equivalence of dotted pair and
 		list notation
-Note: 'x is a shortcut for (quote x); the "." of dotted pairs must be enclosed by blanks, in order to distinguish dotted pairs correctly from symbols or real numbers (not yet implemented). 
+Note: 'x is a shortcut for (quote x); the "." of dotted pairs must be enclosed by blanks, in
+order to distinguish dotted pairs correctly from symbols or real numbers (not yet implemented).
 		
 Evaluation
 
-Oberon Lisp evaluates a list by first evaluating its first element (which should evaluate into a function) and then applying the function to the remaining list. Whether the arguments are evaluated or not depends on the function; e.g. quote never evaluates is argument but setq evaluates only its second argument, and add evaluates all its arguments, etc. Symbols evaluate to their bound values, which may be assigned using set or setq. Numbers evaluate to their numerical value; nil and () evalute to nil. Truth values are denoted by nil (false) and non-nil values (true). t evaluates to t but may be redefined (but should not become nil, in order to avoid confusion).
+Oberon Lisp evaluates a list by first evaluating its first element (which should evaluate into a
+function) and then applying the function to the remaining list. Whether the arguments are
+evaluated or not depends on the function; e.g. quote never evaluates is argument but setq
+evaluates only its second argument, and add evaluates all its arguments, etc. Symbols evaluate
+to their bound values, which may be assigned using set or setq. Numbers evaluate to their
+numerical value; nil and () evalute to nil. Truth values are denoted by nil (false) and non-nil
+values (true). t evaluates to t but may be redefined (but should not become nil, in order to
+avoid confusion).
 Examples
 
 	(add 1 2 3 4 5 6 7 8 9 10)	=> 55
@@ -66,7 +84,9 @@ Examples
 
 BuiltIn Functions
 
-Several functions are predefined in Oberon Lisp (but may be changed). User defined functions may be added (or redefined, resp.) by binding lambda defined functions to symbols. A list of all known symbols is obtained using (names).
+Several functions are predefined in Oberon Lisp (but may be changed). User defined functions may
+be added (or redefined, resp.) by binding lambda defined functions to symbols. A list of all
+known symbols is obtained using (names).
 		function	arguments	result
 
 	add	arg0 arg1 ... argn	0 + arg0 + arg1 + ... + argn	(args must evaluate to numbers)
@@ -108,11 +128,13 @@ Several functions are predefined in Oberon Lisp (but may be changed). User defin
 			cond is the last expression evaluated (see examples).
 
 	lambda	pars expr1 expr2	see below
-Note: Use eql for comparison of numbers, eq does only a pointer comparision, hence (eq 1 1) is not t!
+Note: Use eql for comparison of numbers, eq does only a pointer comparision, hence (eq 1 1) is
+not t!
 
 Function Definition
 
-New functions can be created using the lambda function. lambda expects a parameter list and a sequence of expressions. Several syntactic possibilities exist:
+New functions can be created using the lambda function. lambda expects a parameter list and a
+sequence of expressions. Several syntactic possibilities exist:
 
 	a)	(lambda x expr1 expr2 ... exprm)
 	b)	(lambda (par1 par2 .. parn) expr1 expr2 ... exprm)
@@ -120,13 +142,19 @@ New functions can be created using the lambda function. lambda expects a paramet
 
 a) This corresponds to case c) with n = 0.
 
-b) The function expects n parameters which are hold in par1 to parn. The result of a function invocation is the value of the last expression exprm evaluted using the parameter values. Symbols that are not parameters are considered to be global.
+b) The function expects n parameters which are hold in par1 to parn. The result of a function
+invocation is the value of the last expression exprm evaluted using the parameter values.
+Symbols that are not parameters are considered to be global.
 
-c) The function expexts a least n parameters. The values of the first n parameters are hold in par1 to parn, the remaining parameter list is hold in x without evaluation (parameter extension).
+c) The function expexts a least n parameters. The values of the first n parameters are hold in
+par1 to parn, the remaining parameter list is hold in x without evaluation (parameter
+extension).
 
-A function which is used several times should be bound to a symbol (for efficiency reasons). This is especially necessary when using recursion.
+A function which is used several times should be bound to a symbol (for efficiency reasons).
+This is especially necessary when using recursion.
 
-Implementation restriction: maximal number of (explicitly named) arguments: n = 6 (or 5 if parameter extension is used).
+Implementation restriction: maximal number of (explicitly named) arguments: n = 6 (or 5 if
+parameter extension is used).
 Examples:
 
 	(lambda (x) (add x 1))	defines an increment function
@@ -145,7 +173,10 @@ Examples:
 
 Error Handling
 
-In Oberon Lisp no special treatment of run-time errors is implemented; therefore syntactic and semantic errors always raise a trap. An error may be found relatively easy by inspecting the Oberon trap viewer. The last procedure invocated normally has the name of the lisp function in question, the trap number gives certain information about the error cause.
+In Oberon Lisp no special treatment of run-time errors is implemented; therefore syntactic and
+semantic errors always raise a trap. An error may be found relatively easy by inspecting the
+Oberon trap viewer. The last procedure invocated normally has the name of the lisp function in
+question, the trap number gives certain information about the error cause.
 	trap no.	kind of trap	trap procedure	possible error cause
 	
 	  2	NIL-trap	any procedure	non-nil value expected in a function
@@ -159,11 +190,16 @@ In Oberon Lisp no special treatment of run-time errors is implemented; therefore
 	18	type guard	any procedure	illegal argument type
 	24	break	any procedure	break from keyboard
 	99	HALT	read	syntax error
-Note: Trap 99 typically occurs when using LF instead of CR during typing in a Lisp expression over several lines. Use CR for new lines and Lisp.Eval plus text selection mechanism to evaluate "several-line-expressions" within the Lisp.Log text.
+Note: Trap 99 typically occurs when using LF instead of CR during typing in a Lisp expression
+over several lines. Use CR for new lines and Lisp.Eval plus text selection mechanism to evaluate
+"several-line-expressions" within the Lisp.Log text.
 
 Garbage Collection
 
-Garbage collection is done in Oberon Lisp on Ceres machines only after a Lisp.Eval command (or LF in the Lisp.Log viewer), so memory might be a problem. However, the situation could be improved by introducing garbage collection on the stack. Currently this is implemented in SPARC Oberon only. 
+Garbage collection is done in Oberon Lisp on Ceres machines only after a Lisp.Eval command (or
+LF in the Lisp.Log viewer), so memory might be a problem. However, the situation could be
+improved by introducing garbage collection on the stack. Currently this is implemented in SPARC
+Oberon only.
 
 A few more examples
 
