@@ -1,0 +1,309 @@
+
+Oberon Lisp
+(gri 24.6.91)
+
+Overview
+
+Oberon Lisp is a simple Lisp interpreter, which currently supports no garbage collection during expression evaluation and only global and local scoping. Therefore no higher order functions can be defined directly. All errors immediatly raise traps, no error messages are printed out. However, its simplicity leads to a very small implementation (< 5K by now) and an impressive evaluation speed. The interpreter is powerful enough to point out the main principles of lisp evaluation, at least.
+
+Usage
+
+Oberon Lisp consists of one self-contained module (within the Oberon environment), Lisp.Obj. The module offers three commands, which are described shortly:
+
+Lisp.Eval
+	Evaluates all expressions within the last text selection and prints the results in the Lisp.Log text.
+
+Lisp.Open
+	Opens a text viewer displaying the Lisp.Log text. Within this viewer a LF character acts like CR but causes the current line to be evaluated.
+
+Lisp.Reset
+	Sets the interpreter to its initial state, i.e. all symbol bindings are released and the Lisp.Log text is cleared.
+
+Syntax
+
+The very simple Oberon Lisp syntax is described in EBNF (non-terminals start with a capital letter):
+	Expression	=	"'" Expression |
+			"(" { Expression } [ "." Expression ] ")" |
+			"nil" |
+			Symbol |
+			Number .
+	Symbol	=	letter { letter | digit | "." } .
+	Number	=	[ "+" | "-" ] digit { digit } | digit { hexDigit } "H" .
+
+	letter	= 	"A" | "B" ... "Z" | "a" | "b" ... "z" .
+	digit	=	"0" | "1" ... "9" .
+	hexDigit	=	"A" | "B" ... "F" .
+Examples
+
+	1234	number
+	nil	predefined atom nil
+	myFunc	atom
+	(a (b 1234) d)	lists consisting of 3 elements
+	(a . b)	dotted pair
+	(a . (b . (c . ()))) = (a b c)	equivalence of dotted pair and
+		list notation
+Note: 'x is a shortcut for (quote x); the "." of dotted pairs must be enclosed by blanks, in order to distinguish dotted pairs correctly from symbols or real numbers (not yet implemented). 
+		
+Evaluation
+
+Oberon Lisp evaluates a list by first evaluating its first element (which should evaluate into a function) and then applying the function to the remaining list. Whether the arguments are evaluated or not depends on the function; e.g. quote never evaluates is argument but setq evaluates only its second argument, and add evaluates all its arguments, etc. Symbols evaluate to their bound values, which may be assigned using set or setq. Numbers evaluate to their numerical value; nil and () evalute to nil. Truth values are denoted by nil (false) and non-nil values (true). t evaluates to t but may be redefined (but should not become nil, in order to avoid confusion).
+Examples
+
+	(add 1 2 3 4 5 6 7 8 9 10)	=> 55
+	'(a . b)	=> (a . b)
+	car	=> [builtIn]
+	(cons 'a 'b)	=> (a . b)
+	(car (cons 'a 'b))	=> a
+	(cdr (cons 'a 'b))	=> b
+	(cdr '(a b))	=> (b)
+
+	(setq a 1234)	=> 1234
+	a	=> 1234
+	(lambda (x) (add x 1))	=> [lambda]
+	((lambda (x) (add x 1)) 1)	=> 2
+	(setq inc (lambda (x) (add x 1)))	=> [lambda]
+	(inc 1)	=> 2
+
+BuiltIn Functions
+
+Several functions are predefined in Oberon Lisp (but may be changed). User defined functions may be added (or redefined, resp.) by binding lambda defined functions to symbols. A list of all known symbols is obtained using (names).
+		function	arguments	result
+
+	add	arg0 arg1 ... argn	0 + arg0 + arg1 + ... + argn	(args must evaluate to numbers)
+	sub	arg0 arg1 ... argn	0 + arg0 - arg1 - ... - argn	(args must evaluate to numbers)
+	mul	arg0 arg1 ... argn	1 * arg0 * arg1 * ... * argn	(args must evaluate to numbers)
+	div	arg0 arg1 ... argn	1 * arg0 DIV arg1 DIV ... DIV argn	(args must evaluate to numbers)
+	mod	arg0 arg1 ... argn	1 * arg0 MOD arg1 MOD ... MOD argn	(args must evaluate to numbers)
+	
+	lss	arg0 arg1 ... argn	t & arg0 < arg1 < ... < argn	(args must evaluate to numbers)
+	leq	arg0 arg1 ... argn	t & arg0 <= arg1 <= ... <= argn	(args must evaluate to numbers)
+	
+	and	arg0 arg1 ... argn	t & arg0 & arg1 & ... argn	(any non-nil value means true)
+	or	arg0 arg1 ... argn	nil OR arg0 OR arg1 OR ... argn	(any non-nil value means true)
+	not	arg	~ arg	(any non-nil value means true)
+	
+	car	arg	head of arg	(arg must evaluate to a list)
+	cdr	arg	tail of arg	(arg must evaluate to a list)
+	cons	arg1 arg2	(arg1 . arg2)
+
+	atom	arg	t if arg is atom, nil otherwise
+	eq	arg0 arg1 ... argn	t & (arg0 = arg1 = ... = argn)	(args must be identical; see note)
+	eql	arg0 arg1 ... argn	t & (arg0 = arg1 = ... = argn)	(arg structs must be the same)
+
+	names	-	prints a list of all known symbols
+	quote	arg	return arg without evaluation
+	eval	arg	evaluates the value of the argument
+
+	read	-	not yet usefull
+	set	arg1 arg2	binds the value of arg2 to the (symbol) value of arg1
+	setq	symb arg	binds the value of arg to symb
+	
+	time	arg	measures the time for evaluating its argument (result in ms)
+	write	arg	prints the value of arg
+	writeLn	-	prints a new line
+
+	cond	arg1 arg2 ... argn	each argument is considered to be a list consisting of a condition (which
+			evaluates to nil or non-nil) and a sequence of expressions. cond evaluates
+			the first sequence of expressions for which its condition is true. The result of
+			cond is the last expression evaluated (see examples).
+
+	lambda	pars expr1 expr2	see below
+Note: Use eql for comparison of numbers, eq does only a pointer comparision, hence (eq 1 1) is not t!
+
+Function Definition
+
+New functions can be created using the lambda function. lambda expects a parameter list and a sequence of expressions. Several syntactic possibilities exist:
+
+	a)	(lambda x expr1 expr2 ... exprm)
+	b)	(lambda (par1 par2 .. parn) expr1 expr2 ... exprm)
+	c)	(lambda (par1 par2 .. parn . x) expr1 expr2 ... exprm)
+
+a) This corresponds to case c) with n = 0.
+
+b) The function expects n parameters which are hold in par1 to parn. The result of a function invocation is the value of the last expression exprm evaluted using the parameter values. Symbols that are not parameters are considered to be global.
+
+c) The function expexts a least n parameters. The values of the first n parameters are hold in par1 to parn, the remaining parameter list is hold in x without evaluation (parameter extension).
+
+A function which is used several times should be bound to a symbol (for efficiency reasons). This is especially necessary when using recursion.
+
+Implementation restriction: maximal number of (explicitly named) arguments: n = 6 (or 5 if parameter extension is used).
+Examples:
+
+	(lambda (x) (add x 1))	defines an increment function
+	(setq inc (lambda (x) (add x 1)))	the value of inc is the increment function
+	(inc 1)			inc applied to 1 returns the value 2
+
+	(setq sum (lambda (n)	defines a function sum which recursively
+		(cond		calculates the sum of the first n integers
+			((lss 0 n) (add n (sum (sub n 1))))	
+			(t 0))))
+
+	(sum 100)		5050
+
+	(setq list (lambda x x))	list returns its arguments as a list without evaluation
+	(list a b c)		(a b c)
+
+Error Handling
+
+In Oberon Lisp no special treatment of run-time errors is implemented; therefore syntactic and semantic errors always raise a trap. An error may be found relatively easy by inspecting the Oberon trap viewer. The last procedure invocated normally has the name of the lisp function in question, the trap number gives certain information about the error cause.
+	trap no.	kind of trap	trap procedure	possible error cause
+	
+	  2	NIL-trap	any procedure	non-nil value expected in a function
+				stack overflow
+			eval	to few arguments
+	  6	div. by zero	div, mod	division by zero
+	13	int. overflow	any procedure	integer overflow
+			lambda	to many parameters
+	17	no return	any procedure	precondition not fulfilled (e.g. illegal no. of arguments)
+			eval	to many arguments
+	18	type guard	any procedure	illegal argument type
+	24	break	any procedure	break from keyboard
+	99	HALT	read	syntax error
+Note: Trap 99 typically occurs when using LF instead of CR during typing in a Lisp expression over several lines. Use CR for new lines and Lisp.Eval plus text selection mechanism to evaluate "several-line-expressions" within the Lisp.Log text.
+
+Garbage Collection
+
+Garbage collection is done in Oberon Lisp on Ceres machines only after a Lisp.Eval command (or LF in the Lisp.Log viewer), so memory might be a problem. However, the situation could be improved by introducing garbage collection on the stack. Currently this is implemented in SPARC Oberon only. 
+
+A few more examples
+
+Seld-defined Append function
+
+	(setq append (lambda (x y)
+		(cond
+			((eq x nil) y)
+			(t (cons (car x) (append (cdr x) y))))))
+
+	(setq l1 '(a b c))
+	(setq l2 '(x y z))
+	(setq l3 (append l1 l2))
+	(setq l4 (append nil l3))
+
+
+Factorial using Peano axioms
+
+	(setq s
+		(lambda (x)
+			(cons 's (cons x nil))))
+			
+	(setq p
+		(lambda (x)
+			(car (cdr x))))
+			
+	(setq myAdd
+		(lambda (x y)
+			(cond
+				((atom x) y)
+				(t (s (myAdd (p x) y))))))
+				
+	(setq myMul
+		(lambda (x y)
+			(cond
+				((atom x) 0)
+				(t (myAdd (myMul (p x) y) y)))))
+				
+	(setq gen
+		(lambda (n)
+			(cond
+				((eql n 0) 0)
+				(t (s (gen (sub n 1)))))))
+				
+	(setq fact
+		(lambda (x)
+			(cond
+				((atom x) (s 0))
+				(t (myMul x (fact (p x)))))))
+	
+	(gen 0)
+	(gen 2)
+	(gen 10)
+	(gen 100)
+	
+	(p (gen 3))
+	
+	(myAdd (gen 3) (gen 4))
+	(myAdd (gen 0) (gen 2))
+	
+	(myMul (gen 2) (gen 3))
+	
+	(fact (gen 0))
+	(fact (gen 2))
+	(fact (gen 4))
+	(fact (gen 5))
+	(fact (gen 6))
+	(fact (gen 7))
+	
+	(time (fact (gen 5)))
+	(time (fact (gen 6)))
+	(time (fact (gen 7)))
+
+
+Towers of Hanoi
+
+	(setq hanoi
+		(lambda (from over to n)
+			(cond
+				((lss 0 n)
+					(hanoi from to over (sub n 1))
+					(move from to)
+					(hanoi over from to (sub n 1))
+				))))
+	
+	(setq print
+		(lambda (x)
+			(write x) (writeLn)))
+	
+	(setq move
+		(lambda (from to)
+			(print (cons from (cons to nil)))))
+	
+	(hanoi 'a 'b 'c 4)
+
+
+Sum
+
+	(setq sum
+		(lambda (n)
+			(cond
+				((lss 0 n) (add n (sum (sub n 1))))
+				(t 0))))
+	
+	(sum -1)
+	(sum 0)
+	(sum 1)
+	(sum 10)
+	(sum 100)
+
+
+Fibonacci
+
+	(setq fib
+		(lambda (n)
+			(cond ((lss n 2) n)
+				(t (add (fib (sub n 1)) (fib (sub n 2)))))))
+	
+	(fib 10)
+	(fib 20)
+	(fib 21)
+	(fib 22)
+	
+	(time (fib 20))
+	(time (fib 21))
+	(time (fib 22))
+
+
+Tak
+
+	(setq tak
+		(lambda (x y z)
+			(cond ((leq x y) z)
+				(t (tak
+						(tak (sub x 1) y z)
+						(tak (sub y 1) z x)
+						(tak (sub z 1) x y))))))
+	
+	(tak 18 12 6)
+	(time (tak 18 12 6))
+
+
+File: Lisp.Text
